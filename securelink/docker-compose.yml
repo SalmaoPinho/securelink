@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  ca:
+    build: ./ca
+    container_name: ca
+    volumes:
+      - pki_data:/ca/pki
+    networks:
+      - vpn_net
+
+  vpn_server:
+    build: ./server
+    container_name: vpn_server
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - pki_data:/etc/openvpn/certs:ro
+    networks:
+      - vpn_net
+    depends_on:
+      - ca
+
+  cliente_norte:
+    build: ./client
+    container_name: cliente_norte
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - CLIENT_NAME=cliente_norte
+    volumes:
+      - pki_data:/etc/openvpn/certs:ro
+      - ./app:/app
+    networks:
+      - vpn_net
+    depends_on:
+      - vpn_server
+    tty: true
+    stdin_open: true
+
+  cliente_sul:
+    build: ./client
+    container_name: cliente_sul
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - CLIENT_NAME=cliente_sul
+    volumes:
+      - pki_data:/etc/openvpn/certs:ro
+      - ./app:/app
+    networks:
+      - vpn_net
+    depends_on:
+      - vpn_server
+    tty: true
+    stdin_open: true
+
+networks:
+  vpn_net:
+    driver: bridge
+
+volumes:
+  pki_data:
